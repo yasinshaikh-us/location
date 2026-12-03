@@ -91,6 +91,17 @@ describe("middleware", () => {
       expect(isPassthrough(res)).toBe(true);
     });
 
+    it("redirects /login to the app instead of showing the sign-in screen", async () => {
+      const res = await proxy(req("/login"));
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toBe("http://x.test/");
+    });
+
+    it("still passes other public paths through", async () => {
+      const res = await proxy(req("/auth/callback"));
+      expect(isPassthrough(res)).toBe(true);
+    });
+
     it("passes an API request through", async () => {
       const res = await proxy(req("/api/query"));
       expect(isPassthrough(res)).toBe(true);
