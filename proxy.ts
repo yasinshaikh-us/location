@@ -63,6 +63,13 @@ export async function proxy(req: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // A signed-in user has nothing to do on the login screen (a bookmark,
+  // a stale tab, or Back after sign-in): send them to the app instead of
+  // showing a sign-in button for an account they're already in.
+  if (user && pathname === "/login") {
+    return withCookies(NextResponse.redirect(new URL("/", req.url)), res);
+  }
+
   if (PUBLIC_PATHS.some((p) => pathname === p)) {
     return res;
   }
@@ -81,6 +88,13 @@ export async function proxy(req: NextRequest) {
   // Page routes get redirected to the login screen.
   const loginUrl = new URL("/login", req.url);
   return NextResponse.redirect(loginUrl);
+}
+
+// Carries any refreshed session cookies from the passthrough response onto
+// a redirect, so a token refresh that happened on this request isn't lost.
+function withCookies(target: NextResponse, source: NextResponse) {
+  source.cookies.getAll().forEach((c) => target.cookies.set(c));
+  return target;
 }
 
 export const config = {

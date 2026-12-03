@@ -60,8 +60,10 @@ export default function HomePage() {
 
       const data = (await res.json()) as QueryResponseBody | ApiErrorBody;
 
+      // replace, not push: a dead session shouldn't leave the signed-in
+      // page in history for Back to return to.
       if (res.status === 401) {
-        router.push("/login");
+        router.replace("/login");
         return;
       }
 
@@ -84,7 +86,9 @@ export default function HomePage() {
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
+    // replace, not push: after signing out, Back shouldn't land on the
+    // signed-in page.
+    router.replace("/login");
   }
 
   return (
