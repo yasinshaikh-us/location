@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -10,6 +10,17 @@ function LoginForm() {
   const authError = searchParams.get("error") === "auth";
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Pressing Back from Google can restore this page from the browser's
+  // back/forward cache with its state intact, which would leave the
+  // sign-in button disabled for good.
+  useEffect(() => {
+    function onPageShow(e: PageTransitionEvent) {
+      if (e.persisted) setIsSubmitting(false);
+    }
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   async function signInWithGoogle() {
     setIsSubmitting(true);

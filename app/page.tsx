@@ -85,7 +85,15 @@ export default function HomePage() {
   }
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    setError(null);
+    try {
+      const res = await fetch("/api/auth/logout", { method: "POST" });
+      if (!res.ok) throw new Error(`Logout failed (${res.status})`);
+    } catch {
+      // Still signed in, so /login would only bounce straight back here.
+      setError("Couldn't sign out — try again");
+      return;
+    }
     // replace, not push: after signing out, Back shouldn't land on the
     // signed-in page.
     router.replace("/login");
@@ -147,7 +155,11 @@ export default function HomePage() {
             </div>
 
             <div className="h-[340px] overflow-hidden rounded-2xl border border-border sm:h-[420px]">
+              {/* Remounted per query: MapView fits its viewport once, and
+                  the map isn't pannable, so reusing it would leave a new
+                  answer's stops off-screen. */}
               <MapView
+                key={queryVersion}
                 geojson={result.geojson}
                 selectedStopIndex={selectedStopIndex}
                 onSelectStop={setSelectedStopIndex}
